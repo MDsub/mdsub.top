@@ -1,13 +1,10 @@
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import sharp from 'sharp'
 
 const SITE = 'https://mdsub.top'
 const DEFAULT_IMG = `${SITE}/android-chrome-512x512.png`
 const SKIP_IMG = /(logo|favicon|icon-|avatar|emoji)/i
 const OG_DIR = 'og'
-const OG_SIZE = 600
-const OG_QUALITY = 78
 
 const escapeAttr = (value: string) =>
   (value || '')
@@ -86,16 +83,13 @@ function fileNameFromPath(pageFile: string, outDir: string): string {
   return rel.replace(/\.html$/, '').replace(/[/\\]/g, '_')
 }
 
-async function makeOgImage(sourceFile: string, targetFile: string): Promise<string | null> {
+async function copyCover(sourceFile: string, targetFile: string): Promise<boolean> {
   try {
-    const info = await sharp(sourceFile)
-      .resize(OG_SIZE, OG_SIZE, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: OG_QUALITY, mozjpeg: true })
-      .toFile(targetFile)
-    return `${info.width}x${info.height}`
-  } catch (err) {
-    console.log(`[ogp] 压缩失败 ${sourceFile}：${(err as Error).message}`)
-    return null
+    const buffer = await readFile(sourceFile)
+    await writeFile(targetFile, buffer)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -111,7 +105,7 @@ export async function injectOgp(outDir: string): Promise<void> {
 
   let injected = 0
   let skipped = 0
-  let compressed = 0
+  let covered = 0
 
   for (const file of files) {
     let html = await readFile(file, 'utf8')
@@ -130,13 +124,16 @@ export async function injectOgp(outDir: string): Promise<void> {
       } else {
         const decoded = decodeURIComponent(rawImage.split(/[?#]/)[0])
         const localFile = join(outDir, decoded.replace(/^\//, ''))
-        const ogFile = join(ogDir, `${fileNameFromPath(file, outDir)}.jpg`)
+        const extMatch = decoded.match(/\.(jpe?g|png|webp|gif|avif)$/i)
+        const ext = extMatch ? extMatch[1].toLowerCase().replace('jpeg', 'jpg') : 'jpg'
+        const ogName = `${fileNameFromPath(file, outDir)}.${ext}`
+        const ogFile = join(ogDir, ogName)
 
         if (await exists(localFile)) {
-          const size = await makeOgImage(localFile, ogFile)
-          if (size) {
-            absoluteImage = `${SITE}/${OG_DIR}/${fileNameFromPath(file, outDir)}.jpg`
-            compressed++
+          const ok = await copyCover(localFile, ogFile)
+          if (ok) {
+            absoluteImage = `${SITE}/${OG_DIR}/${ogName}`
+            covered++
           } else {
             absoluteImage = new URL(rawImage, SITE).href
           }
@@ -155,7 +152,5 @@ export async function injectOgp(outDir: string): Promise<void> {
     injected++
   }
 
-  console.log(
-    `[ogp] 注入 ${injected} 个页面（压缩 ${compressed} 张缩略图），跳过 ${skipped} 个已存在页面`
-  )
+  console.log(`[ogp] 注入 ${injected} 个页面，其中 ${covered} 个带独立缩略图，跳过 ${skipped} 个已存在页面`)
 }
