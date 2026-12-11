@@ -5,3 +5,5 @@ docs/features.md
 
 docs/node_modules
 .env
+docs/.vitepress/.temp
+docs/.vitepress/ogp-preview

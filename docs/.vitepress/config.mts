@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress';
 import { getSidebar } from 'vitepress-plugin-auto-sidebar';
 import { generateFeatures } from './generateFeatures';
+import { injectOgp } from './plugins/ogp';
 import path from 'path'; // 添加 path 模块的导入
 
 const collectionDir = path.join(__dirname, '../collection');
@@ -115,5 +116,10 @@ export default defineConfig({
     ssr: {
       noExternal: ['vitepress-plugin-auto-sidebar'] // 允许外部模块使用
     },
+  },
+
+  // 构建完成后，为每个页面注入各自的 og:image（微信分享缩略图）
+  buildEnd(siteConfig) {
+    return injectOgp(siteConfig.outDir)
   }
 })
