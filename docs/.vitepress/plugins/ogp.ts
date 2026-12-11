@@ -66,11 +66,9 @@ function readDescription(html: string): string {
 function buildMetaTags(title: string, description: string, image: string): string {
   return [
     `<meta property="og:type" content="article">`,
-    `<meta property="og:site_name" content="漫迪小站">`,
     `<meta property="og:title" content="${escapeAttr(title)}">`,
     `<meta property="og:description" content="${escapeAttr(description)}">`,
     `<meta property="og:image" content="${escapeAttr(image)}">`,
-    `<meta property="og:image:alt" content="${escapeAttr(title)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${escapeAttr(title)}">`,
     `<meta name="twitter:description" content="${escapeAttr(description)}">`,

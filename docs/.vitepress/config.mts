@@ -38,7 +38,7 @@ export default defineConfig({
       collapsed: true 
     }),
 
-    logo: 'android-chrome-512x512.png',
+    logo: '/android-chrome-512x512.png',
     nav: [
       { text: '🏠 首页', link: '/' },
       { text: '👁️ 微博', link: 'https://weibo.com/u/2355632031' },
